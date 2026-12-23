@@ -1,3 +1,4 @@
+// frame serves random images for displays
 package main
 
 import (

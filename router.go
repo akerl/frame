@@ -5,10 +5,11 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"math/rand"
+	"net/http"
 	"time"
 
 	"github.com/akerl/go-lambda/apigw/events"
-	awsConfig "github.com/aws/aws-sdk-go-v2/config"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
@@ -18,19 +19,22 @@ var indexFile string
 //go:embed assets/favicon.ico
 var faviconFile []byte
 
+var indexHeaders = map[string]string{"Content-Type": "text/html; charset=utf-8"}
+var faviconHeaders = map[string]string{"Content-Type": "image/x-icon"}
+
 func indexHandler(_ events.Request) (events.Response, error) {
 	return events.Response{
-		StatusCode: 200,
+		StatusCode: http.StatusOK,
 		Body:       indexFile,
-		Headers:    map[string]string{"Content-Type": "text/html; charset=utf-8"},
+		Headers:    indexHeaders,
 	}, nil
 }
 
 func faviconHandler(_ events.Request) (events.Response, error) {
 	return events.Response{
-		StatusCode:      200,
+		StatusCode:      http.StatusOK,
 		Body:            base64.StdEncoding.EncodeToString(faviconFile),
-		Headers:         map[string]string{"Content-Type": "image/x-icon"},
+		Headers:         faviconHeaders,
 		IsBase64Encoded: true,
 	}, nil
 }
@@ -56,11 +60,11 @@ func randomHandler(_ events.Request) (events.Response, error) {
 	if err != nil {
 		return events.Fail("Failed to load signed url")
 	}
-	return events.Redirect(objReq.URL, 303)
+	return events.Redirect(objReq.URL, http.StatusSeeOther)
 }
 
 func getClient() (*s3.Client, error) {
-	cfg, err := awsConfig.LoadDefaultConfig(context.TODO())
+	cfg, err := awsconfig.LoadDefaultConfig(context.TODO())
 	if err != nil {
 		return nil, err
 	}
